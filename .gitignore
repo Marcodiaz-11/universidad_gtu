@@ -1,0 +1,13 @@
+# Archivos sensibles - NO subir a GitHub
+config/db.php
+diagnostico.php
+
+# Archivos de sistema Windows
+Thumbs.db
+desktop.ini
+
+# Archivos de sistema Mac
+.DS_Store
+
+# Logs de PHP/Apache
+*.log
