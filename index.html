@@ -247,6 +247,112 @@ body { background: #f0f4f8; font-family: 'Segoe UI', sans-serif; }
   .topbar, .main-content { left: 0; margin-left: 0; }
   .content-body { padding: 20px 16px; }
 }
+
+/* ── CHATBOT ─────────────────────────────────── */
+.chat-fab {
+  position: fixed; bottom: 28px; right: 28px;
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--primary);
+  color: #fff; border: none; cursor: pointer;
+  box-shadow: 0 4px 16px rgba(26,86,219,.45);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; z-index: 999;
+  transition: transform .2s, box-shadow .2s;
+}
+.chat-fab:hover { transform: scale(1.1); box-shadow: 0 6px 24px rgba(26,86,219,.55); }
+.chat-window {
+  position: fixed; bottom: 96px; right: 28px;
+  width: 360px; height: 480px;
+  background: #fff; border-radius: 16px;
+  box-shadow: 0 8px 40px rgba(0,0,0,.18);
+  display: flex; flex-direction: column;
+  z-index: 998; overflow: hidden;
+  transform: scale(0); transform-origin: bottom right;
+  transition: transform .25s cubic-bezier(.34,1.56,.64,1);
+}
+.chat-window.open { transform: scale(1); }
+.chat-header {
+  background: var(--primary); color: #fff;
+  padding: 14px 18px; display: flex; align-items: center; gap: 10px;
+}
+.chat-header-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(255,255,255,.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.chat-header-info { flex: 1; }
+.chat-header-name { font-size: 14px; font-weight: 700; }
+.chat-header-status { font-size: 11px; opacity: .8; }
+.chat-btn-close { background: none; border: none; color: #fff; cursor: pointer; font-size: 18px; opacity: .8; }
+.chat-btn-close:hover { opacity: 1; }
+.chat-messages {
+  flex: 1; overflow-y: auto; padding: 16px;
+  display: flex; flex-direction: column; gap: 10px;
+  background: #f8fafc;
+}
+.chat-msg { max-width: 80%; }
+.chat-msg.bot { align-self: flex-start; }
+.chat-msg.user { align-self: flex-end; }
+.chat-bubble {
+  padding: 10px 14px; border-radius: 12px;
+  font-size: 13px; line-height: 1.5;
+}
+.chat-msg.bot .chat-bubble {
+  background: #fff; border: 1px solid #e5e7eb;
+  border-bottom-left-radius: 4px; color: #111827;
+}
+.chat-msg.user .chat-bubble {
+  background: var(--primary); color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.chat-typing { display: flex; gap: 4px; align-items: center; padding: 10px 14px; }
+.chat-typing span {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #94a3b8; animation: bounce .9s infinite;
+}
+.chat-typing span:nth-child(2) { animation-delay: .2s; }
+.chat-typing span:nth-child(3) { animation-delay: .4s; }
+@keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+.chat-footer {
+  padding: 12px; border-top: 1px solid #e5e7eb;
+  display: flex; gap: 8px; background: #fff;
+}
+.chat-input {
+  flex: 1; border: 1px solid #e5e7eb; border-radius: 8px;
+  padding: 8px 12px; font-size: 13px; outline: none;
+  font-family: inherit; resize: none;
+  transition: border-color .2s;
+}
+.chat-input:focus { border-color: var(--primary); }
+.chat-send {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: var(--primary); color: #fff;
+  border: none; cursor: pointer; display: flex;
+  align-items: center; justify-content: center;
+  transition: background .2s;
+}
+.chat-send:hover { background: #1447b5; }
+.chat-suggestions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 10px; }
+.chat-sug-btn {
+  background: #f0f4f8; border: 1px solid #e5e7eb;
+  border-radius: 20px; padding: 5px 12px;
+  font-size: 12px; color: #374151; cursor: pointer;
+  transition: all .15s;
+}
+.chat-sug-btn:hover { background: #dbeafe; border-color: var(--primary); color: var(--primary); }
+
+/* ── ASISTENCIA ───────────────────────────────── */
+.asist-estado-btn {
+  border: 2px solid transparent;
+  border-radius: 8px; padding: 6px 14px;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: all .15s; background: #f0f4f8; color: #6b7280;
+}
+.asist-estado-btn.selected-PRESENTE { background:#d1fae5; border-color:#10b981; color:#065f46; }
+.asist-estado-btn.selected-AUSENTE  { background:#fee2e2; border-color:#ef4444; color:#991b1b; }
+.asist-estado-btn.selected-TARDANZA { background:#fef3c7; border-color:#f59e0b; color:#92400e; }
+
 </style>
 </head>
 <body>
@@ -305,6 +411,9 @@ body { background: #f0f4f8; font-family: 'Segoe UI', sans-serif; }
         <button class="nav-link-item" onclick="switchSection('alumno','actividades',this)">
           <i class="bi bi-clipboard-check-fill"></i> Actividades
         </button>
+        <button class="nav-link-item" onclick="switchSection('alumno','asistencia',this)">
+          <i class="bi bi-calendar-check-fill"></i> Asistencia
+        </button>
       </div>
     </div>
     <div class="sidebar-footer">
@@ -360,6 +469,14 @@ body { background: #f0f4f8; font-family: 'Segoe UI', sans-serif; }
         </div>
         <div id="alumno-actividades-screen"></div>
       </section>
+      <!-- ASISTENCIA -->
+      <section id="alumno-section-asistencia" class="section">
+        <div class="section-hd">
+          <h4>Mi Asistencia</h4>
+          <p>Historial de asistencias por curso</p>
+        </div>
+        <div id="alumno-asistencia-screen"><div class="text-center py-4"><div class="spinner-border text-primary"></div></div></div>
+      </section>
     </div>
   </div>
 </div>
@@ -396,6 +513,9 @@ body { background: #f0f4f8; font-family: 'Segoe UI', sans-serif; }
         </button>
         <button class="nav-link-item" onclick="switchSection('profesor','actividades',this)">
           <i class="bi bi-clipboard-check-fill"></i> Actividades
+        </button>
+        <button class="nav-link-item" onclick="switchSection('profesor','asistencia',this)">
+          <i class="bi bi-calendar-check-fill"></i> Asistencia
         </button>
       </div>
     </div>
@@ -444,6 +564,14 @@ body { background: #f0f4f8; font-family: 'Segoe UI', sans-serif; }
           <p>Estado de entregas en tus cursos</p>
         </div>
         <div id="prof-actividades-screen"></div>
+      </section>
+      <!-- ASISTENCIA -->
+      <section id="profesor-section-asistencia" class="section">
+        <div class="section-hd">
+          <h4>Tomar Asistencia</h4>
+          <p>Registra la asistencia diaria de tus alumnos</p>
+        </div>
+        <div id="prof-asistencia-screen"></div>
       </section>
     </div>
   </div>
@@ -592,8 +720,10 @@ function switchSection(role, section, btn) {
   document.getElementById(`${role}-topbar-title`).textContent = titles[section]||section;
   if(role==='alumno'&&section==='calificaciones') cargarCalifsScreen();
   if(role==='alumno'&&section==='actividades') { _actividadesAlumnoCargadas=false; cargarActividadesScreen(); }
+  if(role==='alumno'&&section==='asistencia') cargarAsistenciaAlumno();
   if(role==='profesor'&&section==='calificaciones') cargarProfCalifsScreen();
   if(role==='profesor'&&section==='actividades') cargarProfActividadesScreen();
+  if(role==='profesor'&&section==='asistencia') cargarAsistenciaProfesor();
 }
 
 function switchModalTab(btn, panelId) {
@@ -632,12 +762,17 @@ async function logout() {
   _actividadesAlumnoCargadas=false;
   _actividadesAlumnoData=[];
   _filtroAct='todas';
+  _chatDatos=null;
+  document.getElementById('chat-fab').style.display='none';
+  document.getElementById('chat-window').classList.remove('open');
   _profActCursoActual=null;
   document.getElementById('login-email').value='';
   showPage('login-page');
 }
 function initDashboard() {
   const t = (currentUser.tipo||'').toUpperCase();
+  document.getElementById('chat-fab').style.display = '';
+  chatIniciar();
   if(t==='ESTUDIANTE') loadAlumnoDashboard();
   else if(t==='PROFESOR') loadProfesorDashboard();
 }
@@ -1364,6 +1499,318 @@ async function guardarCalifEntrega(i, oidEntrega) {
   else alert('Error al guardar calificación.');
 }
 
+
+/* ════════════════════════════════════════════════
+   ASISTENCIA — ALUMNO
+════════════════════════════════════════════════ */
+async function cargarAsistenciaAlumno() {
+  const el = document.getElementById('alumno-asistencia-screen');
+  el.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary"></div></div>';
+  const data = await fetch('api/asistencia.php?action=mi_historial').then(r=>r.json()).catch(()=>[]);
+  if(!data.length){ el.innerHTML=`<p class="text-muted text-center py-4">No hay registros de asistencia aún.</p>`; return; }
+
+  // Agrupar por curso
+  const grupos = {};
+  data.forEach(a=>{ if(!grupos[a.nombre_curso]) grupos[a.nombre_curso]=[]; grupos[a.nombre_curso].push(a); });
+
+  const colorEstado = {PRESENTE:'bg-success-subtle text-success', AUSENTE:'bg-danger-subtle text-danger', TARDANZA:'bg-warning-subtle text-warning'};
+
+  let html = '';
+  for(const [curso, registros] of Object.entries(grupos)) {
+    const presentes = registros.filter(r=>r.estado==='PRESENTE').length;
+    const total = registros.length;
+    const pct = Math.round((presentes/total)*100);
+    html += `
+      <div class="curso-group mb-4">
+        <div class="curso-group-hd">
+          <span>${escHtml(curso)}</span>
+          <div class="d-flex align-items-center gap-2">
+            <small class="text-muted">${presentes}/${total} presencias</small>
+            <span class="badge ${pct>=80?'bg-success':pct>=60?'bg-warning':'bg-danger'}">${pct}%</span>
+          </div>
+        </div>
+        <div class="curso-group-body">
+          <div class="table-responsive">
+          <table class="table table-sm mb-0">
+            <thead><tr><th>Fecha</th><th>Estado</th><th>Observación</th></tr></thead>
+            <tbody>
+              ${registros.map(r=>`
+                <tr>
+                  <td>${formatDate(r.fecha)}</td>
+                  <td><span class="badge ${colorEstado[r.estado]||'bg-secondary-subtle text-secondary'}">${r.estado}</span></td>
+                  <td class="text-muted small">${escHtml(r.observacion||'—')}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table></div>
+        </div>
+      </div>`;
+  }
+  el.innerHTML = html;
+}
+
+/* ════════════════════════════════════════════════
+   ASISTENCIA — PROFESOR
+════════════════════════════════════════════════ */
+let _asistRegistros = {};
+
+async function cargarAsistenciaProfesor() {
+  const el = document.getElementById('prof-asistencia-screen');
+  const cursos = window._cursosProfesor || [];
+  const hoy = new Date().toISOString().split('T')[0];
+  el.innerHTML = `
+    <div class="row g-3 mb-4">
+      <div class="col-md-5">
+        <label class="form-label fw-semibold small">Curso</label>
+        <select class="form-select" id="asist-curso-select" onchange="cargarListaAsistencia()">
+          <option value="">— Selecciona un curso —</option>
+          ${cursos.map(c=>`<option value="${c.oid}">${escHtml(c.nombre)} (${c.codigo_curso})</option>`).join('')}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold small">Fecha</label>
+        <input type="date" class="form-control" id="asist-fecha" value="${hoy}" onchange="cargarListaAsistencia()">
+      </div>
+      <div class="col-md-4 d-flex align-items-end">
+        <button class="btn btn-success fw-semibold w-100" onclick="guardarAsistencia()">
+          <i class="bi bi-save me-2"></i>Guardar Asistencia
+        </button>
+      </div>
+    </div>
+    <div id="asist-lista"></div>
+  `;
+}
+
+async function cargarListaAsistencia() {
+  const oidCurso = document.getElementById('asist-curso-select').value;
+  const fecha    = document.getElementById('asist-fecha').value;
+  const el       = document.getElementById('asist-lista');
+  if(!oidCurso){ el.innerHTML=''; return; }
+  el.innerHTML = '<div class="text-center py-3"><div class="spinner-border text-primary"></div></div>';
+  const alumnos = await fetch(`api/asistencia.php?action=lista&oid_curso=${encodeURIComponent(oidCurso)}&fecha=${fecha}`).then(r=>r.json()).catch(()=>[]);
+  if(!alumnos.length){ el.innerHTML=`<p class="text-muted text-center py-4">No hay alumnos inscritos.</p>`; return; }
+  _asistRegistros = {};
+  alumnos.forEach(a=>{ _asistRegistros[a.oid] = a.estado || 'PRESENTE'; });
+
+  el.innerHTML = `
+    <div class="d-flex gap-2 mb-3">
+      <button class="btn btn-sm btn-outline-success" onclick="marcarTodos('PRESENTE')"><i class="bi bi-check-all me-1"></i>Todos presentes</button>
+      <button class="btn btn-sm btn-outline-danger"  onclick="marcarTodos('AUSENTE')"><i class="bi bi-x-circle me-1"></i>Todos ausentes</button>
+    </div>
+    <div class="table-card">
+      ${alumnos.map(a=>`
+        <div class="student-row flex-wrap gap-2" style="cursor:default;" id="asist-row-${a.oid}">
+          <div class="s-avatar">${initials(a.nombre)}</div>
+          <div class="flex-grow-1">
+            <div class="s-name">${escHtml(a.nombre)}</div>
+            <div class="s-meta">Matrícula: ${a.matricula||'—'}</div>
+          </div>
+          <div class="d-flex gap-2 align-items-center flex-wrap">
+            <button class="asist-estado-btn ${_asistRegistros[a.oid]==='PRESENTE'?'selected-PRESENTE':''}"
+              onclick="setEstado('${a.oid}','PRESENTE')">Presente</button>
+            <button class="asist-estado-btn ${_asistRegistros[a.oid]==='TARDANZA'?'selected-TARDANZA':''}"
+              onclick="setEstado('${a.oid}','TARDANZA')">Tardanza</button>
+            <button class="asist-estado-btn ${_asistRegistros[a.oid]==='AUSENTE'?'selected-AUSENTE':''}"
+              onclick="setEstado('${a.oid}','AUSENTE')">Ausente</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <p class="text-muted small mt-2">${alumnos.length} alumnos · ${fecha}</p>
+  `;
+  window._asistAlumnos = alumnos;
+}
+
+function setEstado(oidEstudiante, estado) {
+  _asistRegistros[oidEstudiante] = estado;
+  const row = document.getElementById(`asist-row-${oidEstudiante}`);
+  row.querySelectorAll('.asist-estado-btn').forEach(b=>{
+    b.className = 'asist-estado-btn';
+    if(b.textContent.trim().toUpperCase()===estado||
+       (estado==='PRESENTE'&&b.textContent.trim()==='Presente')||
+       (estado==='TARDANZA'&&b.textContent.trim()==='Tardanza')||
+       (estado==='AUSENTE'&&b.textContent.trim()==='Ausente'))
+      b.classList.add(`selected-${estado}`);
+  });
+}
+
+function marcarTodos(estado) {
+  (window._asistAlumnos||[]).forEach(a=>setEstado(a.oid, estado));
+}
+
+async function guardarAsistencia() {
+  const oidCurso = document.getElementById('asist-curso-select')?.value;
+  const fecha    = document.getElementById('asist-fecha')?.value;
+  if(!oidCurso||!fecha){ alert('Selecciona curso y fecha.'); return; }
+  const registros = Object.entries(_asistRegistros).map(([oid_estudiante, estado])=>({oid_estudiante, estado}));
+  if(!registros.length){ alert('No hay alumnos en la lista.'); return; }
+  const res = await fetch('api/asistencia.php?action=guardar',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({oid_curso:oidCurso, fecha, registros})
+  }).then(r=>r.json()).catch(()=>({success:false}));
+  if(res.success){
+    // Show success feedback
+    const btn = document.querySelector('[onclick="guardarAsistencia()"]');
+    const orig = btn.innerHTML;
+    btn.innerHTML = '<i class="bi bi-check-lg me-2"></i>Guardado';
+    btn.classList.replace('btn-success','btn-outline-success');
+    setTimeout(()=>{ btn.innerHTML=orig; btn.classList.replace('btn-outline-success','btn-success'); }, 2000);
+  } else alert('Error al guardar asistencia.');
+}
+
+/* ════════════════════════════════════════════════
+   CHATBOT
+════════════════════════════════════════════════ */
+let _chatDatos = null;
+let _chatOpen  = false;
+
+async function chatIniciar() {
+  _chatDatos = await fetch('api/asistencia.php?action=datos_chat').then(r=>r.json()).catch(()=>null);
+  const msgs = document.getElementById('chat-messages');
+  msgs.innerHTML = '';
+  const nombre = currentUser?.nombre?.split(' ')[0] || '';
+  chatAddMsg('bot', `Hola ${nombre}, soy el asistente de GTU. ¿En qué te puedo ayudar hoy?`);
+  mostrarSugerencias();
+}
+
+function toggleChat() {
+  _chatOpen = !_chatOpen;
+  document.getElementById('chat-window').classList.toggle('open', _chatOpen);
+  if(_chatOpen) document.getElementById('chat-input').focus();
+}
+
+function chatAddMsg(tipo, texto) {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `chat-msg ${tipo}`;
+  div.innerHTML = `<div class="chat-bubble">${texto}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function chatShowTyping() {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg bot'; div.id = 'chat-typing';
+  div.innerHTML = `<div class="chat-bubble chat-typing"><span></span><span></span><span></span></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function chatHideTyping() {
+  const t = document.getElementById('chat-typing');
+  if(t) t.remove();
+}
+
+function mostrarSugerencias() {
+  const tipo = (_chatDatos?.tipo||'').toUpperCase();
+  const sugs = tipo==='ESTUDIANTE'
+    ? ['Mis calificaciones','Mis cursos','Mis actividades pendientes','Mi asistencia','¿Cuál es mi promedio?']
+    : ['Mis cursos','¿Cuántos alumnos tengo?','Actividades pendientes de calificar'];
+  const el = document.getElementById('chat-suggestions');
+  el.innerHTML = sugs.map(s=>`<button class="chat-sug-btn" onclick="chatEnviarTexto('${s}')">${s}</button>`).join('');
+}
+
+function chatKeydown(e) {
+  if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); chatEnviar(); }
+}
+
+function chatEnviar() {
+  const input = document.getElementById('chat-input');
+  const texto = input.value.trim();
+  if(!texto) return;
+  input.value = '';
+  chatEnviarTexto(texto);
+}
+
+async function chatEnviarTexto(texto) {
+  document.getElementById('chat-suggestions').innerHTML = '';
+  chatAddMsg('user', escHtml(texto));
+  chatShowTyping();
+  await new Promise(r=>setTimeout(r,600));
+  chatHideTyping();
+  const respuesta = generarRespuesta(texto.toLowerCase());
+  chatAddMsg('bot', respuesta);
+  mostrarSugerencias();
+}
+
+function generarRespuesta(q) {
+  const d = _chatDatos;
+  if(!d) return 'No pude cargar tu información. Intenta recargar la página.';
+  const tipo = (d.tipo||'').toUpperCase();
+
+  // ── ALUMNO ──
+  if(tipo==='ESTUDIANTE') {
+    // Calificaciones
+    if(q.includes('calificaci')||q.includes('nota')||q.includes('promedio')) {
+      if(!d.calificaciones?.length) return 'Aún no tienes calificaciones registradas.';
+      const prom = (d.calificaciones.reduce((a,c)=>a+(+c.calificacion),0)/d.calificaciones.length).toFixed(1);
+      const porCurso = {};
+      d.calificaciones.forEach(c=>{ if(!porCurso[c.curso]) porCurso[c.curso]=[]; porCurso[c.curso].push(+c.calificacion); });
+      let resp = `Tu promedio general es <b>${prom}</b>.<br><br>Por curso:<br>`;
+      for(const [curso,califs] of Object.entries(porCurso)){
+        const p=(califs.reduce((a,b)=>a+b,0)/califs.length).toFixed(1);
+        resp+=`• <b>${curso}</b>: ${p}<br>`;
+      }
+      return resp;
+    }
+    // Cursos
+    if(q.includes('curso')||q.includes('materias')||q.includes('inscrit')) {
+      if(!d.cursos?.length) return 'No tienes cursos inscritos actualmente.';
+      return `Tienes <b>${d.cursos.length}</b> cursos inscritos:<br>` +
+        d.cursos.map(c=>`• <b>${c.codigo_curso}</b> ${c.nombre} — Prof. ${c.profesor||'—'}`).join('<br>');
+    }
+    // Actividades
+    if(q.includes('actividad')||q.includes('tarea')||q.includes('pendient')||q.includes('entreg')) {
+      if(!d.actividades?.length) return 'No tienes actividades asignadas.';
+      const pend = d.actividades.filter(a=>!a.estado_entrega);
+      const entregadas = d.actividades.filter(a=>a.estado_entrega==='ENTREGADA');
+      if(!pend.length) return `¡Excelente! No tienes actividades pendientes. Has entregado ${entregadas.length} actividades.`;
+      return `Tienes <b>${pend.length}</b> actividad(es) pendiente(s):<br>` +
+        pend.map(a=>`• <b>${a.titulo}</b> (${a.curso})${a.fecha_entrega?' — Vence: '+formatDate(a.fecha_entrega):''}`).join('<br>');
+    }
+    // Asistencia
+    if(q.includes('asistencia')||q.includes('falt')||q.includes('presenci')) {
+      if(!d.asistencias?.length) return 'No hay registros de asistencia aún.';
+      const total=d.asistencias.length;
+      const presentes=d.asistencias.filter(a=>a.estado==='PRESENTE').length;
+      const ausentes=d.asistencias.filter(a=>a.estado==='AUSENTE').length;
+      const tardanzas=d.asistencias.filter(a=>a.estado==='TARDANZA').length;
+      const pct=Math.round((presentes/total)*100);
+      return `Tu asistencia general es del <b>${pct}%</b>.<br>
+        • Presencias: ${presentes}<br>
+        • Ausencias: ${ausentes}<br>
+        • Tardanzas: ${tardanzas}`;
+    }
+  }
+
+  // ── PROFESOR ──
+  if(tipo==='PROFESOR') {
+    if(q.includes('curso')||q.includes('materi')) {
+      if(!d.cursos?.length) return 'No tienes cursos asignados actualmente.';
+      return `Tienes <b>${d.cursos.length}</b> cursos asignados:<br>` +
+        d.cursos.map(c=>`• <b>${c.codigo_curso}</b> ${c.nombre} — ${c.total_alumnos} alumnos`).join('<br>');
+    }
+    if(q.includes('alumno')||q.includes('estudiante')) {
+      const total = d.cursos?.reduce((a,c)=>a+(+c.total_alumnos||0),0)||0;
+      return `Tienes <b>${total}</b> alumnos en total distribuidos en ${d.cursos?.length||0} cursos.`;
+    }
+    if(q.includes('actividad')||q.includes('calificar')||q.includes('entrega')) {
+      return 'Puedes ver las actividades y calificar entregas en la sección <b>Actividades</b> del menú lateral.';
+    }
+  }
+
+  // Genérico
+  if(q.includes('hola')||q.includes('buenos')||q.includes('buenas'))
+    return `¡Hola! Soy el asistente GTU. Puedo ayudarte con información sobre tus ${tipo==='ESTUDIANTE'?'cursos, calificaciones, actividades y asistencia':'cursos y alumnos'}.`;
+  if(q.includes('gracias'))
+    return '¡Con gusto! Si necesitas algo más, aquí estaré.';
+  if(q.includes('adios')||q.includes('adiós')||q.includes('bye'))
+    return '¡Hasta luego! Que tengas un excelente día.';
+
+  return `No entendí bien tu pregunta. Intenta preguntar sobre tus ${tipo==='ESTUDIANTE'?'calificaciones, cursos, actividades o asistencia':'cursos o alumnos'}.`;
+}
+
 </script>
 
 <!-- Modal entregas de actividad (profesor) -->
@@ -1383,5 +1830,29 @@ async function guardarCalifEntrega(i, oidEntrega) {
     </div>
   </div>
 </div>
+
+<!-- ══════════════════════════════════════════════
+     CHATBOT
+══════════════════════════════════════════════ -->
+<button class="chat-fab" id="chat-fab" onclick="toggleChat()" style="display:none;">
+  <i class="bi bi-robot"></i>
+</button>
+<div class="chat-window" id="chat-window">
+  <div class="chat-header">
+    <div class="chat-header-avatar"><i class="bi bi-robot"></i></div>
+    <div class="chat-header-info">
+      <div class="chat-header-name">GTU Asistente</div>
+      <div class="chat-header-status">En línea</div>
+    </div>
+    <button class="chat-btn-close" onclick="toggleChat()"><i class="bi bi-x-lg"></i></button>
+  </div>
+  <div class="chat-messages" id="chat-messages"></div>
+  <div class="chat-suggestions" id="chat-suggestions"></div>
+  <div class="chat-footer">
+    <textarea class="chat-input" id="chat-input" rows="1" placeholder="Escribe tu pregunta..." onkeydown="chatKeydown(event)"></textarea>
+    <button class="chat-send" onclick="chatEnviar()"><i class="bi bi-send-fill"></i></button>
+  </div>
+</div>
+
 </body>
 </html>
