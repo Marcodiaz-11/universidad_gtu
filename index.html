@@ -364,14 +364,55 @@ body { background: #f0f4f8; font-family: 'Segoe UI', sans-serif; }
   <div class="login-card">
     <div class="login-brand"><i class="bi bi-mortarboard-fill"></i> Universidad GTU</div>
     <div class="login-sub mb-4">Portal Académico — Acceso al sistema</div>
-    <div class="mb-3">
-      <label class="form-label fw-semibold" style="font-size:13px;">Correo electrónico o Matrícula</label>
-      <input type="text" class="form-control" id="login-email" placeholder="correo@universidad.edu o matrícula" >
+
+    <!-- PASO 1: Identificación -->
+    <div id="login-step-1">
+      <div class="mb-3">
+        <label class="form-label fw-semibold" style="font-size:13px;">Correo electrónico o Matrícula</label>
+        <input type="text" class="form-control" id="login-email" placeholder="correo@universidad.edu o matrícula">
+      </div>
+      <div class="alert alert-danger d-none py-2" id="login-error" style="font-size:13px;"></div>
+      <button class="btn btn-primary w-100 fw-semibold mt-1" onclick="doLogin()">
+        <i class="bi bi-box-arrow-in-right me-2"></i>Iniciar sesión
+      </button>
     </div>
-    <div class="alert alert-danger d-none py-2" id="login-error" style="font-size:13px;"></div>
-    <button class="btn btn-primary w-100 fw-semibold mt-1" onclick="doLogin()">
-      <i class="bi bi-box-arrow-in-right me-2"></i>Iniciar sesión
-    </button>
+
+    <!-- PASO 2: Contraseña -->
+    <div id="login-step-2" style="display:none;">
+      <div class="mb-2 text-muted small"><i class="bi bi-person-fill me-1"></i><span id="login-nombre-preview"></span></div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold" style="font-size:13px;">Contraseña</label>
+        <input type="password" class="form-control" id="login-password" placeholder="Ingresa tu contraseña">
+      </div>
+      <div class="alert alert-danger d-none py-2" id="login-error-2" style="font-size:13px;"></div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-secondary" onclick="volverStep1()"><i class="bi bi-arrow-left"></i></button>
+        <button class="btn btn-primary w-100 fw-semibold" onclick="doLoginContrasena()">
+          <i class="bi bi-box-arrow-in-right me-2"></i>Entrar
+        </button>
+      </div>
+    </div>
+
+    <!-- PASO 3: Primera vez — crear contraseña -->
+    <div id="login-step-3" style="display:none;">
+      <div class="alert alert-info py-2 mb-3" style="font-size:13px;">
+        <i class="bi bi-info-circle me-1"></i>
+        Bienvenido <strong id="login-nombre-bienvenida"></strong>. Es tu primer acceso, crea una contraseña.
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold" style="font-size:13px;">Nueva contraseña</label>
+        <input type="password" class="form-control" id="login-nueva-pass" placeholder="Crea tu contraseña">
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold" style="font-size:13px;">Confirmar contraseña</label>
+        <input type="password" class="form-control" id="login-confirmar-pass" placeholder="Repite tu contraseña">
+      </div>
+      <div class="alert alert-danger d-none py-2" id="login-error-3" style="font-size:13px;"></div>
+      <button class="btn btn-success w-100 fw-semibold" onclick="guardarNuevaContrasena()">
+        <i class="bi bi-shield-check me-2"></i>Guardar contraseña y entrar
+      </button>
+    </div>
+
     <div class="text-center mt-3" style="font-size:12px;color:#9ca3af;">¿Problemas para acceder? Contacta a sistemas.</div>
   </div>
 </div>
@@ -736,6 +777,22 @@ function switchModalTab(btn, panelId) {
 /* ════════════════════════════════════════════════
    AUTH
 ════════════════════════════════════════════════ */
+let _loginOidTemp = null;
+
+function showStep(n) {
+  [1,2,3].forEach(i => {
+    const el = document.getElementById(`login-step-${i}`);
+    if(el) el.style.display = i===n ? '' : 'none';
+  });
+}
+
+function volverStep1() {
+  _loginOidTemp = null;
+  document.getElementById('login-password').value = '';
+  document.getElementById('login-error-2').classList.add('d-none');
+  showStep(1);
+}
+
 async function doLogin() {
   const val = document.getElementById('login-email').value.trim();
   const errEl = document.getElementById('login-error');
@@ -748,9 +805,52 @@ async function doLogin() {
     let res;
     try { res = JSON.parse(text); } catch(e){ showErr('Error del servidor: '+text.substring(0,100)); return; }
     if(res.success){ currentUser=res.user; initDashboard(); }
-    else showErr(res.message||'Usuario no encontrado.');
+    else if(res.primera_vez) {
+      // Primera vez — pedir nueva contraseña
+      _loginOidTemp = res.oid;
+      document.getElementById('login-nombre-bienvenida').textContent = res.nombre;
+      showStep(3);
+    } else if(res.message === 'Usuario no encontrado') {
+      showErr(res.message);
+    } else {
+      // Tiene contraseña configurada — ir a step 2
+      document.getElementById('login-nombre-preview').textContent = val;
+      document.getElementById('login-error-2').classList.add('d-none');
+      showStep(2);
+      setTimeout(()=>document.getElementById('login-password').focus(), 100);
+    }
   } catch(e){ showErr('Error de conexión: '+e.message); }
 }
+
+async function doLoginContrasena() {
+  const val = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error-2');
+  errEl.classList.add('d-none');
+  if(!pass){ errEl.textContent='Ingresa tu contraseña.'; errEl.classList.remove('d-none'); return; }
+  const payload = val.includes('@') ? {email:val,contrasena:pass} : {id_persona:val,contrasena:pass};
+  try {
+    const res = await fetch('api/auth.php?action=login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).then(r=>r.json());
+    if(res.success){ currentUser=res.user; initDashboard(); }
+    else { errEl.textContent=res.message||'Contraseña incorrecta.'; errEl.classList.remove('d-none'); }
+  } catch(e){ errEl.textContent='Error de conexión.'; errEl.classList.remove('d-none'); }
+}
+
+async function guardarNuevaContrasena() {
+  const pass1 = document.getElementById('login-nueva-pass').value;
+  const pass2 = document.getElementById('login-confirmar-pass').value;
+  const errEl = document.getElementById('login-error-3');
+  errEl.classList.add('d-none');
+  if(!pass1){ errEl.textContent='Ingresa una contraseña.'; errEl.classList.remove('d-none'); return; }
+  if(pass1 !== pass2){ errEl.textContent='Las contraseñas no coinciden.'; errEl.classList.remove('d-none'); return; }
+  if(pass1.length < 4){ errEl.textContent='La contraseña debe tener al menos 4 caracteres.'; errEl.classList.remove('d-none'); return; }
+  try {
+    const res = await fetch('api/auth.php?action=guardar_contrasena',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({oid:_loginOidTemp,contrasena:pass1})}).then(r=>r.json());
+    if(res.success){ currentUser=res.user; initDashboard(); }
+    else { errEl.textContent=res.message||'Error al guardar.'; errEl.classList.remove('d-none'); }
+  } catch(e){ errEl.textContent='Error de conexión.'; errEl.classList.remove('d-none'); }
+}
+
 function showErr(msg) {
   const el=document.getElementById('login-error');
   el.textContent=msg; el.classList.remove('d-none');
@@ -767,6 +867,7 @@ async function logout() {
   document.getElementById('chat-window').classList.remove('open');
   _profActCursoActual=null;
   document.getElementById('login-email').value='';
+  showStep(1);
   showPage('login-page');
 }
 function initDashboard() {
@@ -777,6 +878,9 @@ function initDashboard() {
   else if(t==='PROFESOR') loadProfesorDashboard();
 }
 document.getElementById('login-email').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+document.getElementById('login-password').addEventListener('keydown',e=>{ if(e.key==='Enter') doLoginContrasena(); });
+document.getElementById('login-nueva-pass').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('login-confirmar-pass').focus(); });
+document.getElementById('login-confirmar-pass').addEventListener('keydown',e=>{ if(e.key==='Enter') guardarNuevaContrasena(); });
 
 /* ════════════════════════════════════════════════
    ALUMNO DASHBOARD

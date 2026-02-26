@@ -17,6 +17,9 @@ switch ($action) {
     case 'login':
         login($pdo);
         break;
+    case 'guardar_contrasena':
+        guardarContrasena($pdo);
+        break;
     case 'logout':
         session_destroy();
         echo json_encode(['success' => true]);
@@ -33,9 +36,10 @@ switch ($action) {
 }
 
 function login($pdo) {
-    $data = json_decode(file_get_contents('php://input'), true);
+    $data       = json_decode(file_get_contents('php://input'), true);
     $email      = $data['email']      ?? '';
     $id_persona = $data['id_persona'] ?? '';
+    $contrasena = $data['contrasena'] ?? '';
 
     $stmt = $pdo->prepare("SELECT * FROM persona WHERE email = ? OR id_persona = ? LIMIT 1");
     $stmt->execute([$email, $id_persona]);
@@ -46,6 +50,53 @@ function login($pdo) {
         return;
     }
 
+    // Si ya tiene contraseña, verificarla
+    if (!empty($persona['contrasena'])) {
+        if ($contrasena !== $persona['contrasena']) {
+            echo json_encode(['success' => false, 'message' => 'Contraseña incorrecta']);
+            return;
+        }
+    } else {
+        // No tiene contraseña — pedir que cree una
+        echo json_encode([
+            'success'         => false,
+            'primera_vez'     => true,
+            'oid'             => $persona['oid'],
+            'nombre'          => $persona['nombre'],
+            'message'         => 'primera_vez'
+        ]);
+        return;
+    }
+
+    $user = buildUser($pdo, $persona);
+    $_SESSION['user'] = $user;
+    echo json_encode(['success' => true, 'user' => $user]);
+}
+
+function guardarContrasena($pdo) {
+    $data       = json_decode(file_get_contents('php://input'), true);
+    $oid        = $data['oid']        ?? '';
+    $contrasena = $data['contrasena'] ?? '';
+
+    if (!$oid || !$contrasena) {
+        echo json_encode(['success' => false, 'message' => 'Datos incompletos']);
+        return;
+    }
+
+    $pdo->prepare("UPDATE persona SET contrasena = ? WHERE oid = ?")
+        ->execute([$contrasena, $oid]);
+
+    // Traer persona y hacer login automático
+    $stmt = $pdo->prepare("SELECT * FROM persona WHERE oid = ?");
+    $stmt->execute([$oid]);
+    $persona = $stmt->fetch();
+
+    $user = buildUser($pdo, $persona);
+    $_SESSION['user'] = $user;
+    echo json_encode(['success' => true, 'user' => $user]);
+}
+
+function buildUser($pdo, $persona) {
     $user = [
         'oid'        => $persona['oid'],
         'nombre'     => $persona['nombre'],
@@ -72,8 +123,6 @@ function login($pdo) {
             $user['departamento'] = $extra['departamento'];
         }
     }
-
-    $_SESSION['user'] = $user;
-    echo json_encode(['success' => true, 'user' => $user]);
+    return $user;
 }
 ?>
